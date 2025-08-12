@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>g8nie - Retro Computer Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono:wght@400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Core Color Palette */
+            --crt-green: #00FF41;
+            --crt-amber: #FFB000;
+            --crt-red: #FF0040;
+            --terminal-bg: #0C0C0C;
+            --phosphor-glow: #33FF33;
+            --case-beige: #F5E6D3;
+            --room-teal: #2D4A4A;
+            --blind-shadow: #1A2634;
+            
+            /* Muted Color Palette */
+            --mint-green: #7FB069;
+            --mint-light: #95D7AE;
+            --dark-teal: #2D3436;
+            --slate-gray: #636E72;
+            --vintage-beige: #F5E6D3;
+            --vintage-cream: #E8D5B7;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: linear-gradient(135deg, var(--room-teal) 0%, var(--dark-teal) 100%);
+            overflow: hidden;
+            cursor: none;
+            height: 100vh;
+        }
+
+        /* Custom Pixel Cursor */
+        .pixel-cursor {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            background: var(--crt-green);
+            z-index: 10000;
+            pointer-events: none;
+            image-rendering: pixelated;
+            box-shadow: 0 0 4px var(--crt-green);
+            animation: cursorBlink 1s infinite;
+        }
+
+        @keyframes cursorBlink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        /* Scene Container */
+        .scene {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            perspective: 1000px;
+            overflow: hidden;
+        }
+
+        /* Background Layers */
+        .bg-layer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Window Blinds Background */
+        .blinds {
+            background: linear-gradient(
+                90deg,
+                var(--blind-shadow) 0px,
+                var(--blind-shadow) 8px,
+                transparent 8px,
+                transparent 16px
+            );
+            background-size: 16px 100%;
+            opacity: 0.3;
+            z-index: 1;
+        }
+
+        .blinds::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                0deg,
+                transparent 0%,
+                rgba(65, 105, 225, 0.1) 30%,
+                rgba(65, 105, 225, 0.2) 50%,
+                rgba(65, 105, 225, 0.1) 70%,
+                transparent 100%
+            );
+        }
+
+        /* Fluorescent Light Flicker */
+        .fluorescent {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.05) 0%,
+                transparent 20%
+            );
+            animation: fluorescientFlicker 4s infinite;
+            z-index: 2;
+        }
+
+        @keyframes fluorescientFlicker {
+            0%, 98% { opacity: 1; }
+            99%, 100% { opacity: 0.7; }
+        }
+
+        /* Dust Particles */
+        .dust-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+        }
+
+        .dust-particle {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.3);
+            animation: dustFloat 15s infinite linear;
+        }
+
+        @keyframes dustFloat {
+            from {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            to {
+                transform: translateY(-10vh) translateX(20px);
+                opacity: 0;
+            }
+        }
+
+        /* Desk Surface */
+        .desk {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 40%;
+            background: linear-gradient(
+                0deg,
+                var(--vintage-cream) 0%,
+                var(--vintage-beige) 100%
+            );
+            z-index: 10;
+        }
+
+        /* Wood Grain Effect */
+        .desk::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                repeating-linear-gradient(
+                    90deg,
+                    transparent 0px,
+                    rgba(139, 69, 19, 0.1) 2px,
+                    transparent 4px
+                );
+            opacity: 0.3;
+        }
+
+        /* Main CRT Monitor */
+        .main-monitor {
+            position: absolute;
+            bottom: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 320px;
+            z-index: 50;
+        }
+
+        /* Monitor Casing */
+        .monitor-case {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: var(--case-beige);
+            border-radius: 8px;
+            box-shadow: 
+                inset -5px -5px 10px rgba(0,0,0,0.3),
+                inset 5px 5px 10px rgba(255,255,255,0.3),
+                0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        /* Monitor Bezel */
+        .monitor-bezel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 40px;
+            background: #1a1a1a;
+            border-radius: 4px;
+            border: 2px solid #333;
+            overflow: hidden;
+        }
+
+        /* CRT Screen */
+        .crt-screen {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: var(--terminal-bg);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        /* Screen Curvature Effect */
+        .crt-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(
+                ellipse at center,
+                transparent 60%,
+                rgba(0,0,0,0.3) 100%
+            );
+            z-index: 5;
+        }
+
+        /* Scan Lines */
+        .scan-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent 0px,
+                rgba(0, 255, 65, 0.03) 1px,
+                transparent 2px
+            );
+            animation: scanLineMove 2s linear infinite;
+            z-index: 6;
+        }
+
+        @keyframes scanLineMove {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(4px); }
+        }
+
+        /* Screen Content */
+        .screen-content {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 20px;
+            z-index: 4;
+        }
+
+        /* g8nie Text Display */
+        .main-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            color: var(--crt-green);
+            text-shadow: 
+                0 0 10px var(--crt-green),
+                0 0 20px var(--crt-green),
+                0 0 30px var(--crt-green);
+            animation: textGlitch 4s infinite;
+            user-select: none;
+        }
+
+        /* Glitch Animation */
+        @keyframes textGlitch {
+            0%, 90%, 100% {
+                transform: translate(-50%, -50%);
+                color: var(--crt-green);
+                text-shadow: 
+                    0 0 10px var(--crt-green),
+                    0 0 20px var(--crt-green),
+                    0 0 30px var(--crt-green);
+            }
+            91% {
+                transform: translate(-48%, -50%);
+                color: var(--crt-red);
+                text-shadow: 
+                    2px 0 var(--crt-red),
+                    -2px 0 var(--crt-amber);
+            }
+            92% {
+                transform: translate(-52%, -52%);
+                color: var(--crt-amber);
+                text-shadow: 
+                    -1px 0 var(--crt-green),
+                    1px 0 var(--crt-red);
+            }
+            93% {
+                transform: translate(-50%, -48%);
+                color: var(--crt-green);
+                text-shadow: 
+                    0 2px var(--crt-amber),
+                    0 -2px var(--crt-red);
+            }
+        }
+
+        /* Monitor Controls */
+        .monitor-controls {
+            position: absolute;
+            bottom: 8px;
+            right: 15px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .control-knob {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #666;
+            border: 1px solid #333;
+            box-shadow: inset 1px 1px 2px rgba(255,255,255,0.3);
+        }
+
+        /* Power LED */
+        .power-led {
+            position: absolute;
+            bottom: 12px;
+            left: 15px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--crt-green);
+            box-shadow: 
+                0 0 6px var(--crt-green),
+                inset 1px 1px 2px rgba(255,255,255,0.5);
+            animation: powerLedBlink 3s infinite;
+        }
+
+        @keyframes powerLedBlink {
+            0%, 85%, 100% { 
+                background: var(--crt-green);
+                box-shadow: 0 0 6px var(--crt-green), inset 1px 1px 2px rgba(255,255,255,0.5);
+            }
+            90%, 95% { 
+                background: var(--crt-amber);
+                box-shadow: 0 0 6px var(--crt-amber), inset 1px 1px 2px rgba(255,255,255,0.5);
+            }
+        }
+
+        /* Static Noise Overlay */
+        .static-noise {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs><filter id="noise"><feTurbulence baseFrequency="0.9" seed="1"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter></defs><rect width="100%" height="100%" filter="url(%23noise)" opacity="0.05"/></svg>');
+            animation: staticNoise 0.1s infinite;
+            z-index: 7;
+            opacity: 0;
+        }
+
+        @keyframes staticNoise {
+            0%, 95% { opacity: 0; }
+            96%, 100% { opacity: 0.1; }
+        }
+
+        /* Side Monitors */
+        .side-monitor {
+            position: absolute;
+            width: 200px;
+            height: 160px;
+            z-index: 20;
+        }
+
+        .side-monitor.left {
+            bottom: 20%;
+            left: 15%;
+            transform: rotate(-5deg);
+        }
+
+        .side-monitor.right {
+            bottom: 25%;
+            right: 10%;
+            transform: rotate(3deg);
+        }
+
+        .side-monitor .monitor-case {
+            background: var(--vintage-cream);
+            opacity: 0.8;
+        }
+
+        .side-monitor .crt-screen {
+            background: #001100;
+        }
+
+        .side-screen-text {
+            position: absolute;
+            top: 20%;
+            left: 10%;
+            right: 10%;
+            color: var(--crt-amber);
+            font-size: 10px;
+            line-height: 1.2;
+            text-shadow: 0 0 5px var(--crt-amber);
+        }
+
+        /* Cables */
+        .cable {
+            position: absolute;
+            z-index: 15;
+        }
+
+        .cable-1 {
+            bottom: 10%;
+            left: 45%;
+            width: 100px;
+            height: 20px;
+            background: #000;
+            border-radius: 10px;
+            transform: rotate(-15deg);
+            animation: cableSway1 6s ease-in-out infinite;
+        }
+
+        .cable-2 {
+            bottom: 15%;
+            right: 30%;
+            width: 80px;
+            height: 15px;
+            background: #333;
+            border-radius: 8px;
+            transform: rotate(25deg);
+            animation: cableSway2 8s ease-in-out infinite;
+        }
+
+        @keyframes cableSway1 {
+            0%, 100% { transform: rotate(-15deg); }
+            50% { transform: rotate(-12deg); }
+        }
+
+        @keyframes cableSway2 {
+            0%, 100% { transform: rotate(25deg); }
+            50% { transform: rotate(28deg); }
+        }
+
+        /* Sticky Notes */
+        .sticky-note {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: #ffd700;
+            border: 1px solid #daa520;
+            z-index: 30;
+            font-size: 8px;
+            padding: 5px;
+            line-height: 1.1;
+            color: #333;
+            image-rendering: pixelated;
+        }
+
+        .sticky-1 {
+            top: 25%;
+            right: 25%;
+            transform: rotate(12deg);
+            animation: stickyFlutter1 4s ease-in-out infinite;
+        }
+
+        .sticky-2 {
+            top: 40%;
+            left: 20%;
+            transform: rotate(-8deg);
+            animation: stickyFlutter2 5s ease-in-out infinite;
+        }
+
+        @keyframes stickyFlutter1 {
+            0%, 100% { transform: rotate(12deg); }
+            50% { transform: rotate(15deg) translateY(-2px); }
+        }
+
+        @keyframes stickyFlutter2 {
+            0%, 100% { transform: rotate(-8deg); }
+            50% { transform: rotate(-5deg) translateX(1px); }
+        }
+
+        /* Plant */
+        .plant {
+            position: absolute;
+            bottom: 30%;
+            right: 5%;
+            width: 40px;
+            height: 60px;
+            z-index: 25;
+        }
+
+        .plant-pot {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 20px;
+            background: #8B4513;
+            border-radius: 0 0 15px 15px;
+        }
+
+        .plant-stem {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 25px;
+            background: #228B22;
+        }
+
+        .plant-leaf {
+            position: absolute;
+            width: 12px;
+            height: 8px;
+            background: var(--mint-green);
+            border-radius: 0 100% 0 100%;
+            animation: leafRustle 3s ease-in-out infinite;
+        }
+
+        .leaf-1 {
+            top: 10px;
+            left: 15px;
+            transform: rotate(-30deg);
+        }
+
+        .leaf-2 {
+            top: 5px;
+            right: 15px;
+            transform: rotate(45deg);
+        }
+
+        .leaf-3 {
+            top: 20px;
+            left: 10px;
+            transform: rotate(-60deg);
+            opacity: 0.8;
+        }
+
+        @keyframes leafRustle {
+            0%, 100% { transform: rotate(var(--base-rotation, 0deg)); }
+            50% { transform: rotate(calc(var(--base-rotation, 0deg) + 5deg)); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .main-monitor {
+                width: 300px;
+                height: 240px;
+            }
+            
+            .main-text {
+                font-size: 32px;
+            }
+            
+            .side-monitor {
+                display: none;
+            }
+            
+            .sticky-note {
+                width: 40px;
+                height: 40px;
+                font-size: 6px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-monitor {
+                width: 250px;
+                height: 200px;
+            }
+            
+            .main-text {
+                font-size: 24px;
+            }
+            
+            .plant, .cable { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="pixel-cursor"></div>
+    
+    <div class="scene">
+        <!-- Background Layers -->
+        <div class="bg-layer blinds"></div>
+        <div class="bg-layer fluorescent"></div>
+        
+        <!-- Dust Particles -->
+        <div class="dust-container"></div>
+        
+        <!-- Desk Surface -->
+        <div class="desk"></div>
+        
+        <!-- Cables -->
+        <div class="cable cable-1"></div>
+        <div class="cable cable-2"></div>
+        
+        <!-- Side Monitors -->
+        <div class="side-monitor left">
+            <div class="monitor-case">
+                <div class="monitor-bezel">
+                    <div class="crt-screen">
+                        <div class="scan-lines"></div>
+                        <div class="side-screen-text">
+                            SYSTEM ERROR<br>
+                            0x00000001<br>
+                            MEMORY_FAULT<br>
+                            <br>
+                            Press any key<br>
+                            to continue...
+                        </div>
+                        <div class="static-noise"></div>
+                    </div>
+                </div>
+                <div class="power-led"></div>
+            </div>
+        </div>
+        
+        <div class="side-monitor right">
+            <div class="monitor-case">
+                <div class="monitor-bezel">
+                    <div class="crt-screen">
+                        <div class="scan-lines"></div>
+                        <div class="side-screen-text">
+                            > dir<br>
+                            classified/<br>
+                            neural_net/<br>
+                            quantum.exe<br>
+                            <br>
+                            > _
+                        </div>
+                        <div class="static-noise"></div>
+                    </div>
+                </div>
+                <div class="power-led"></div>
+            </div>
+        </div>
+        
+        <!-- Main CRT Monitor -->
+        <div class="main-monitor">
+            <div class="monitor-case">
+                <div class="monitor-bezel">
+                    <div class="crt-screen">
+                        <div class="scan-lines"></div>
+                        <div class="screen-content">
+                            <div class="main-text">g8nie</div>
+                        </div>
+                        <div class="static-noise"></div>
+                    </div>
+                </div>
+                <div class="monitor-controls">
+                    <div class="control-knob"></div>
+                    <div class="control-knob"></div>
+                    <div class="control-knob"></div>
+                </div>
+                <div class="power-led"></div>
+            </div>
+        </div>
+        
+        <!-- Sticky Notes -->
+        <div class="sticky-note sticky-1">
+            TODO:<br>
+            debug<br>
+            neural<br>
+            links
+        </div>
+        
+        <div class="sticky-note sticky-2">
+            AI-CORE<br>
+            ONLINE<br>
+            STATUS:<br>
+            ✓ ACTIVE
+        </div>
+        
+        <!-- Plant -->
+        <div class="plant">
+            <div class="plant-pot"></div>
+            <div class="plant-stem"></div>
+            <div class="plant-leaf leaf-1" style="--base-rotation: -30deg;"></div>
+            <div class="plant-leaf leaf-2" style="--base-rotation: 45deg;"></div>
+            <div class="plant-leaf leaf-3" style="--base-rotation: -60deg;"></div>
+        </div>
+    </div>
+
+    <script>
+        // Custom Cursor
+        const cursor = document.querySelector('.pixel-cursor');
+        let mouseX = 0, mouseY = 0;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function updateCursor() {
+            cursor.style.left = mouseX + 'px';
+            cursor.style.top = mouseY + 'px';
+            requestAnimationFrame(updateCursor);
+        }
+        updateCursor();
+
+        // Generate Dust Particles
+        function createDustParticle() {
+            const particle = document.createElement('div');
+            particle.className = 'dust-particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 15 + 's';
+            particle.style.animationDuration = (10 + Math.random() * 10) + 's';
+            document.querySelector('.dust-container').appendChild(particle);
+
+            setTimeout(() => {
+                if (particle.parentNode) {
+                    particle.parentNode.removeChild(particle);
+                }
+            }, 20000);
+        }
+
+        // Create dust particles continuously
+        setInterval(createDustParticle, 1000);
+        for (let i = 0; i < 15; i++) {
+            setTimeout(createDustParticle, i * 200);
+        }
+
+        // Main Monitor Click Interaction
+        document.querySelector('.main-monitor').addEventListener('click', () => {
+            const mainText = document.querySelector('.main-text');
+            const staticNoise = document.querySelector('.main-monitor .static-noise');
+            
+            // Trigger intense glitch
+            mainText.style.animation = 'none';
+            staticNoise.style.opacity = '0.3';
+            
+            setTimeout(() => {
+                mainText.style.animation = 'textGlitch 4s infinite';
+                staticNoise.style.opacity = '0';
+            }, 500);
+        });
+
+        // Side Monitor Hover Effects
+        document.querySelectorAll('.side-monitor').forEach(monitor => {
+            monitor.addEventListener('mouseenter', () => {
+                const screen = monitor.querySelector('.crt-screen');
+                screen.style.filter = 'brightness(1.2) contrast(1.1)';
+            });
+            
+            monitor.addEventListener('mouseleave', () => {
+                const screen = monitor.querySelector('.crt-screen');
+                screen.style.filter = 'none';
+            });
+        });
+
+        // Random Static Bursts
+        setInterval(() => {
+            const staticElements = document.querySelectorAll('.static-noise');
+            const randomStatic = staticElements[Math.floor(Math.random() * staticElements.length)];
+            
+            randomStatic.style.opacity = '0.15';
+            setTimeout(() => {
+                randomStatic.style.opacity = '0';
+            }, 100);
+        }, 5000 + Math.random() * 10000);
+
+        // Boot Sequence Animation
+        window.addEventListener('load', () => {
+            const monitors = document.querySelectorAll('.monitor-case');
+            monitors.forEach((monitor, index) => {
+                monitor.style.opacity = '0';
+                setTimeout(() => {
+                    monitor.style.transition = 'opacity 1s ease-in';
+                    monitor.style.opacity = '1';
+                }, index * 500);
+            });
+        });
+
+        // Easter Egg: Konami Code
+        let konamiCode = [];
+        const sequence = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'KeyB', 'KeyA'];
+
+        document.addEventListener('keydown', (e) => {
+            konamiCode.push(e.code);
+            if (konamiCode.length > sequence.length) {
+                konamiCode.shift();
+            }
+            
+            if (konamiCode.join(',') === sequence.join(',')) {
+                // Activate matrix mode
+                document.body.style.filter = 'hue-rotate(120deg) saturate(1.5)';
+                const mainText = document.querySelector('.main-text');
+                mainText.textContent = 'MATRIX MODE ACTIVATED';
+                
+                setTimeout(() => {
+                    document.body.style.filter = 'none';
+                    mainText.textContent = 'g8nie';
+                }, 5000);
+                
+                konamiCode = [];
+            }
+        });
+
+        // Screen Saver After Inactivity
+        let inactivityTimer;
+        let isScreenSaver = false;
+
+        function resetInactivityTimer() {
+            clearTimeout(inactivityTimer);
+            if (isScreenSaver) {
+                exitScreenSaver();
+            }
+            inactivityTimer = setTimeout(activateScreenSaver, 30000);
+        }
+
+        function activateScreenSaver() {
+            isScreenSaver = true;
+            const mainText = document.querySelector('.main-text');
+            mainText.style.animation = 'textGlitch 0.5s infinite';
+            mainText.textContent = '~ SCREENSAVER ~';
+        }
+
+        function exitScreenSaver() {
+            isScreenSaver = false;
+            const mainText = document.querySelector('.main-text');
+            mainText.style.animation = 'textGlitch 4s infinite';
+            mainText.textContent = 'g8nie';
+        }
+
+        document.addEventListener('mousemove', resetInactivityTimer);
+        document.addEventListener('keypress', resetInactivityTimer);
+        document.addEventListener('click', resetInactivityTimer);
+
+        resetInactivityTimer();
+    </script>
+    <script src="accessibility.js"></script>
+</body>
+</html>
